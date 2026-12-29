@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${TEST_DB_NAME:app_test}}
+    username: ${DB_USERNAME:app}
+    # Local test fallback only. Override with DB_PASSWORD.
+    password: ${DB_PASSWORD:app_dev_only}
+    hikari:
+      maximum-pool-size: 5
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    properties:
+      "[mail.smtp.auth]": false
+      "[mail.smtp.starttls.enable]": false
+      "[mail.smtp.starttls.required]": false
+
+app:
+  security:
+    bcrypt-strength: 4
+    jwt:
+      issuer: test-issuer
+      audience: test-audience
+      allow-ephemeral-key: true
+      clock-skew: 0s
+    cors:
+      allowed-origins: http://localhost:3000
+    rate-limit:
+      enabled: ${RATE_LIMIT_ENABLED:false}
+  auth:
+    email-cooldown: 0s
+    cleanup-cron: "-"
+  bootstrap:
+    setup-enabled: ${BOOTSTRAP_SETUP_ENABLED:false}

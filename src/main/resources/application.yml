@@ -1,0 +1,168 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+
+spring:
+  application:
+    name: ${APP_NAME:backend-boilerplate}
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:app}}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    clean-disabled: true
+  jackson:
+    deserialization:
+      # Reject unexpected fields to guard against mass assignment.
+      fail-on-unknown-properties: true
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+      include-binding-errors: never
+      whitelabel:
+        enabled: false
+  mail:
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      "[mail.smtp.auth]": ${SMTP_AUTH:true}
+      "[mail.smtp.starttls.enable]": ${SMTP_STARTTLS:true}
+      "[mail.smtp.starttls.required]": ${SMTP_STARTTLS:true}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    # An SMTP outage should not take the API out of rotation.
+    mail:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:false}
+    disable-swagger-default-url: true
+
+app:
+  security:
+    public-endpoints:
+      - /api/v1/auth/login
+      - /api/v1/auth/refresh
+      - /api/v1/auth/forgot-password
+      - /api/v1/auth/reset-password
+      - /api/v1/auth/activate
+      - /api/v1/auth/verify-email
+      - /api/v1/auth/resend-verification
+      - /api/v1/setup
+      - /actuator/health
+      - /actuator/health/**
+      - /v3/api-docs/**
+      - /swagger-ui.html
+      - /swagger-ui/**
+    bcrypt-strength: ${BCRYPT_STRENGTH:12}
+    jwt:
+      issuer: ${JWT_ISSUER:${spring.application.name}}
+      audience: ${JWT_AUDIENCE:${spring.application.name}-api}
+      secret: ${JWT_SECRET:}
+      private-key: ${JWT_PRIVATE_KEY:}
+      public-key: ${JWT_PUBLIC_KEY:}
+      allow-ephemeral-key: false
+      access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
+      clock-skew: ${JWT_CLOCK_SKEW:30s}
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+      allowed-methods: ${CORS_ALLOWED_METHODS:GET,POST,PUT,PATCH,DELETE,OPTIONS}
+      allowed-headers: ${CORS_ALLOWED_HEADERS:Authorization,Content-Type,Accept}
+      exposed-headers: ${CORS_EXPOSED_HEADERS:Location,Retry-After}
+      allow-credentials: ${CORS_ALLOW_CREDENTIALS:false}
+      max-age: ${CORS_MAX_AGE:1h}
+    headers:
+      content-security-policy: "default-src 'none'; frame-ancestors 'none'"
+      docs-content-security-policy: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
+      permissions-policy: "camera=(), microphone=(), geolocation=(), payment=()"
+      hsts-max-age: 365d
+    lockout:
+      max-failed-attempts: ${LOCKOUT_MAX_ATTEMPTS:5}
+      duration: ${LOCKOUT_DURATION:15m}
+    rate-limit:
+      enabled: ${RATE_LIMIT_ENABLED:true}
+      capacity: ${RATE_LIMIT_CAPACITY:10}
+      refill-period: ${RATE_LIMIT_PERIOD:1m}
+      max-tracked-clients: ${RATE_LIMIT_MAX_CLIENTS:100000}
+      paths:
+        - /api/v1/auth/login
+        - /api/v1/auth/refresh
+        - /api/v1/auth/forgot-password
+        - /api/v1/auth/reset-password
+        - /api/v1/auth/change-password
+        - /api/v1/auth/activate
+        - /api/v1/auth/verify-email
+        - /api/v1/auth/resend-verification
+        - /api/v1/setup
+
+  auth:
+    refresh-token-ttl: ${REFRESH_TOKEN_TTL:7d}
+    session-max-lifetime: ${SESSION_MAX_LIFETIME:30d}
+    max-sessions-per-user: ${MAX_SESSIONS_PER_USER:10}
+    activation-token-ttl: ${ACTIVATION_TOKEN_TTL:48h}
+    email-verification-token-ttl: ${EMAIL_VERIFICATION_TOKEN_TTL:24h}
+    password-reset-token-ttl: ${PASSWORD_RESET_TOKEN_TTL:30m}
+    email-cooldown: ${AUTH_EMAIL_COOLDOWN:1m}
+    require-verified-email: ${REQUIRE_VERIFIED_EMAIL:true}
+    expired-token-retention: 7d
+    cleanup-cron: ${TOKEN_CLEANUP_CRON:0 30 3 * * *}
+
+  authorization:
+    super-admin-role: SUPER_ADMIN
+    default-role: ${DEFAULT_USER_ROLE:USER}
+    # Distinct from permission codes such as ROLE_READ.
+    role-prefix: "ROLE:"
+
+  bootstrap:
+    admin:
+      name: ${BOOTSTRAP_ADMIN_NAME:Administrator}
+      email: ${BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    setup-enabled: ${BOOTSTRAP_SETUP_ENABLED:true}
+    # Applied once per seeded role. SUPER_ADMIN always holds every permission.
+    default-role-permissions:
+      ADMIN: ${ADMIN_DEFAULT_PERMISSIONS:USER_READ,USER_CREATE,USER_UPDATE,USER_DELETE,USER_ASSIGN_ROLES,ROLE_READ,ROLE_CREATE,ROLE_UPDATE,ROLE_DELETE,PERMISSION_READ,AUDIT_READ,REPORT_READ,REPORT_EXPORT}
+      USER: ${USER_DEFAULT_PERMISSIONS:REPORT_READ}
+
+  notification:
+    from: ${MAIL_FROM:no-reply@example.com}
+    activation-url: ${ACTIVATION_URL:${FRONTEND_URL:http://localhost:3000}/activate?token={token}}
+    verification-url: ${VERIFICATION_URL:${FRONTEND_URL:http://localhost:3000}/verify-email?token={token}}
+    password-reset-url: ${PASSWORD_RESET_URL:${FRONTEND_URL:http://localhost:3000}/reset-password?token={token}}
