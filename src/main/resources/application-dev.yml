@@ -1,0 +1,40 @@
+spring:
+  datasource:
+    username: ${DB_USERNAME:app}
+    # Local development fallback only. Override with DB_PASSWORD.
+    password: ${DB_PASSWORD:app_dev_only}
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    properties:
+      "[mail.smtp.auth]": ${SMTP_AUTH:false}
+      "[mail.smtp.starttls.enable]": ${SMTP_STARTTLS:false}
+      "[mail.smtp.starttls.required]": ${SMTP_STARTTLS:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
+
+logging:
+  level:
+    com.example.boilerplate: DEBUG
+
+app:
+  security:
+    jwt:
+      allow-ephemeral-key: true
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+    rate-limit:
+      capacity: ${RATE_LIMIT_CAPACITY:30}
